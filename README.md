@@ -1,5 +1,7 @@
 # Автотесты UI + API, готовые к работе с AI-агентом
 
+> **In English.** A UI + API test automation template (Python, pytest, Playwright, Allure 3) prepared for AI coding agents: requirements, specs, agent rules, skills, checks and reports. Made for the QA.GURU course "AI-First QA Engineer". Documentation is in Russian.
+
 [![tests](https://github.com/yugoru/qaguru-ai-autotests-template/actions/workflows/tests.yml/badge.svg)](https://github.com/yugoru/qaguru-ai-autotests-template/actions/workflows/tests.yml)
 [![Allure 3](https://img.shields.io/badge/отчет-Allure%203-orange)](https://yugoru.github.io/qaguru-ai-autotests-template/)
 ![Python](https://img.shields.io/badge/python-3.12+-blue)

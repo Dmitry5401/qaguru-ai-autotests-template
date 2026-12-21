@@ -23,7 +23,7 @@
 | 🤖 | Правила для любого агента в одном месте | [AGENTS.md](AGENTS.md), [tests/AGENTS.md](tests/AGENTS.md) |
 | 🧩 | 5 скиллов: тест-дизайн, новый тест, разбор падения, ревью, запись решения | [.agents/skills/](.agents/skills/) |
 | 🧱 | Решения (ADR) с полем "чем проверяется" и память длинной задачи | [docs/adr/](docs/adr/), [progress.md](specs/features/catalog-filters/progress.md) |
-| 🛡️ | Линтер тестов на 14 правил и хуки Claude Code | [tools/](tools/), [.claude/settings.json](.claude/settings.json) |
+| 🛡️ | Линтер тестов на 15 правил и хуки Claude Code | [tools/](tools/), [.claude/settings.json](.claude/settings.json) |
 | 📏 | Аудит текста для агента и эксперимент: какой текст помогает | [docs/text-audit.md](docs/text-audit.md), [bench/](bench/) |
 | 🔌 | Подключение агентов и моделей, включая DeepSeek и Ollama | [docs/connect/](docs/connect/), [docs/models/](docs/models/) |
 | 📚 | Где брать готовые скиллы, в том числе для тестировщиков | [docs/skills-catalog.md](docs/skills-catalog.md) |
@@ -107,7 +107,7 @@ make trace                        какие правила покрыты те�
 
 ## Текст для агента - это долг
 
-Все, что можно проверить кодом, проверяет код: в `tests/AGENTS.md` остались только пять суждений, которые линтер проверить не может. Остальное - 14 правил `tools/lint_tests.py`.
+Все, что можно проверить кодом, проверяет код: в `tests/AGENTS.md` остались только пять суждений, которые линтер проверить не может. Остальное - 15 правил `tools/lint_tests.py`.
 
 ```bash
 make audit        # сколько текста агент получает в каждой сессии и по требованию
@@ -166,7 +166,7 @@ tests/
   support/                 клиент API, фабрика данных с уборкой, Page Object витрины
   _bad_examples/           плохие тесты, на которых проверяется линтер
 tools/
-  lint_tests.py            14 правил для тестов (T001-T014)
+  lint_tests.py            15 правил для тестов (T001-T015)
   trace.py                 покрытие требований тестами
   check_skills.py          у каждого скилла есть триггеры и "НЕ используй для"
   check_contract.py        изменился ли API сервиса с момента снимка

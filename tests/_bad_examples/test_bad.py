@@ -118,3 +118,11 @@ def test_someone_elses_data(api):
 def test_xpath_locator(page):
     page.goto("https://qahacking.up.railway.app/library")
     assert page.locator("//div[@id='grid']").is_visible()
+
+
+# expect: T015
+@allure.title("Скидка: цена 1000 и скидка 20% - итог 800")
+@pytest.mark.req("BS-7")
+def test_compares_whole_json(api):
+    response = api.discount(price=1000, percent=20)
+    assert response.json() == {"final_price": 800}

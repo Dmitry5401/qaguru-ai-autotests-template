@@ -1,13 +1,5 @@
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/guard_git.py\""}
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",

@@ -33,6 +33,7 @@ RULES = {
     "T012": "assert с or: тест проходит при любом из вариантов и прячет падение",
     "T013": "id-литерал в вызове api: тест зависит от чужих данных, свои - через фикстуру books",
     "T014": "XPath в локаторе: локаторы - по id, роли или тексту (tests/ui/AGENTS.md)",
+    "T015": "сравнение всего json() со словарем: проверяй поля из требования, лишние поля контракт не запрещает",
 }
 # Вызовы клиента, где первый аргумент - id корзины или товара
 ID_CALLS = {"get_book", "delete_book"}
@@ -93,6 +94,49 @@ def allure_titles(func: ast.FunctionDef) -> list[tuple[int, str]]:
     return titles
 
 
+def is_json_call(node: ast.AST) -> bool:
+    """Вызов вида response.json() или api.get_book(...).json() без аргументов."""
+    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "json" and not node.args and not node.keywords)
+
+
+def is_dict_expr(node: ast.AST) -> bool:
+    return isinstance(node, (ast.Dict, ast.DictComp)) or (
+        isinstance(node, ast.Call) and dotted(node) == "dict")
+
+
+def json_bound_names(func: ast.FunctionDef) -> set[str]:
+    """Имена, которым в тесте присвоили результат json()."""
+    names: set[str] = set()
+    for node in ast.walk(func):
+        value = None
+        targets: list[ast.AST] = []
+        if isinstance(node, ast.Assign):
+            value, targets = node.value, list(node.targets)
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            value, targets = node.value, [node.target]
+        if value is not None and is_json_call(value):
+            names.update(t.id for t in targets if isinstance(t, ast.Name))
+    return names
+
+
+def is_whole_json(node: ast.AST, names: set[str]) -> bool:
+    if is_json_call(node):
+        return True
+    return isinstance(node, ast.Name) and node.id in names
+
+
+def compares_whole_json_with_dict(node: ast.Compare, names: set[str]) -> bool:
+    left = node.left
+    for op, right in zip(node.ops, node.comparators):
+        if isinstance(op, (ast.Eq, ast.NotEq)):
+            if (is_whole_json(left, names) and is_dict_expr(right)) or (
+                    is_dict_expr(left) and is_whole_json(right, names)):
+                return True
+        left = right
+    return False
+
+
 def has_check(func: ast.FunctionDef) -> bool:
     for node in ast.walk(func):
         if isinstance(node, ast.Assert):
@@ -110,6 +154,7 @@ def check_test(path: str, func: ast.FunctionDef, rules: set[str]) -> list[Violat
     def add(line: int, rule: str, extra: str = "") -> None:
         out.append(Violation(path, line, func.name, rule, RULES[rule] + (f": {extra}" if extra else "")))
 
+    json_names = json_bound_names(func)
     for node in ast.walk(func):
         if isinstance(node, ast.Call) and (dotted(node) in {"time.sleep", "sleep", "asyncio.sleep"}
                                            or dotted(node).endswith("wait_for_timeout")):
@@ -123,6 +168,8 @@ def check_test(path: str, func: ast.FunctionDef, rules: set[str]) -> list[Violat
         if isinstance(node, ast.Assert) and isinstance(node.test, ast.BoolOp) \
                 and isinstance(node.test.op, ast.Or):
             add(node.lineno, "T012")
+        if isinstance(node, ast.Compare) and compares_whole_json_with_dict(node, json_names):
+            add(node.lineno, "T015")
         if isinstance(node, ast.Call):
             name = dotted(node)
             if name.split(".")[0] in {"httpx", "requests"}:
@@ -202,7 +249,7 @@ def expected(path: Path) -> set[tuple[str, str]]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Проверки автотестов (правила T001-T014)")
+    parser = argparse.ArgumentParser(description="Проверки автотестов (правила T001-T015)")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--expect", action="store_true",

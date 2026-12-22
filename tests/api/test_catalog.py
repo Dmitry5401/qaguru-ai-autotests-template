@@ -29,3 +29,22 @@ def test_price_filter_bounds_inclusive(api, books):
     assert_status(response, 200)
     prices = sorted(Decimal(str(item["price"])) for item in response.json()["items"])
     assert prices == [Decimal("100"), Decimal("200")]
+
+
+@allure.title("Каталог: in_stock=true - только книги с остатком больше 0")
+@pytest.mark.req("BS-10")
+def test_in_stock_filter_returns_only_available_books(api, books):
+    token = books.payload()["title"]
+    missing = books.book(title=f"{token} 0", stock=0)
+    available = [books.book(title=f"{token} {stock}", stock=stock) for stock in (1, 2, 10)]
+
+    response = api.list_books(search=token, in_stock=True, limit=100)
+
+    assert_status(response, 200)
+    items = response.json()["items"]
+    found_ids = {item["id"] for item in items}
+    available_ids = {book["id"] for book in available}
+    assert available_ids <= found_ids
+    assert missing["id"] not in found_ids
+    stocks = [item["stock"] for item in items]
+    assert all(stock > 0 for stock in stocks)
